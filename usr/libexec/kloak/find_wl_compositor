@@ -334,6 +334,17 @@ def scan(do_log: bool) -> bool:
         log_error(do_log, "No Wayland compositors found on active VT!")
         return False
 
+    ## These values are written into a systemd EnvironmentFile and used by the
+    ## root kloak service. Reject control characters and shell/environment
+    ## syntax instead of allowing a compositor-controlled path or socket name
+    ## to inject additional assignments.
+    if re.fullmatch(r"/[A-Za-z0-9._/-]+", xdg_runtime_dir_var) is None:
+        log_error(do_log, "Unsafe XDG_RUNTIME_DIR value!")
+        return False
+    if re.fullmatch(r"wayland-[A-Za-z0-9._-]+", wayland_display_var) is None:
+        log_error(do_log, "Unsafe WAYLAND_DISPLAY value!")
+        return False
+
     try:
         with os.fdopen(
             os.open(
